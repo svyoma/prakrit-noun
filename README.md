@@ -1,53 +1,155 @@
-# Prakrit Noun Generator  
-![GitHub](https://img.shields.io/github/license/svyoma/prakrit-verb)            ![GitHub last commit](https://img.shields.io/github/last-commit/svyoma/prakrit-noun)
+# prakrit-noun
 
-# Prakrit Noun Declension Generator
+A command-line declension generator for Prakrit nouns, written in Rust. Give it
+a stem and a gender and it prints the singular and plural forms of all seven
+cases.
 
-A Rust-based CLI tool for generating grammatical noun forms in **Prakrit**, covering all seven cases in both singular and plural forms. This tool currently supports **feminine** and **neuter** nouns, with accurate morphological transformations based on classical grammar rules.
+## Install
 
----
+You need a recent stable Rust toolchain from [rustup.rs](https://rustup.rs/).
 
-## 📚 Features
-
-- ✅ Full **declension tables** for each noun
-- ✅ Supports **feminine and neuter** gender
-- ✅ Handles stems ending in **-a, -A, -i, -I, -u, -U**
-- ✅ Applies precise **vowel transformation rules**
-- ✅ Written in **Rust** for performance and speed
-- ✅ Easy to extend with more grammatical logic
-
----
-
-## 🧠 How It Works
-
-The tool reads a Prakrit noun from user input and identifies its stem ending. Based on the gender and vowel ending, it generates all valid inflectional forms using suffix patterns and vowel mutation rules.
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Rust (latest stable recommended). Install from [rustup.rs](https://rustup.rs/)
-
-### Run the program
-
-```bash
+```sh
 git clone https://github.com/svyoma/prakrit-noun.git
 cd prakrit-noun
-cargo run
+cargo install --path .
 ```
 
-You'll be prompted to enter a Prakrit noun. The tool will print out a full declension table.
-📁 Folder Structure
-```
-prakrit-noun/
-│
-├── src/
-│   └── main.rs       # Core declension logic
-│
-├── Cargo.toml        # Rust project configuration
-└── README.md
-```
-📝 License
+Or build without installing with `cargo build --release`; the binary is written
+to `target/release/`.
 
-This project is licensed under the MIT License.
-👤 Author: [Vyom A. Shah](https://github.com/svyoma) – working on tools for classical languages
+## Usage
+
+```
+prakrit-noun [OPTIONS] [STEMS]...
+
+  -g, --gender <m|f|n>        gender of the stems (default: m)
+  -s, --script <both|deva|hk> script of the forms in the table (default: both)
+      --json                  print JSON
+  -h, --help
+  -V, --version
+```
+
+Stems may be written in Devanagari or
+[Harvard-Kyoto](https://en.wikipedia.org/wiki/Harvard-Kyoto).
+
+```console
+$ prakrit-noun deva
+deva (masculine)
+First Case
+  sg: देवो (devo)
+  pl: देवा (devA)
+Second Case
+  sg: देवं (devaM)
+  pl: देवा (devA), देवे (deve)
+Third Case
+  sg: देवेण (deveNa), देवेणं (deveNaM)
+  pl: देवेहि (devehi), देवेहिं (devehiM), देवेहिँ (devehi~)
+Fourth Case
+  sg: देवस्स (devassa)
+  pl: देवाण (devANa), देवाणं (devANaM)
+Fifth Case
+  sg: देवत्तो (devatto), देवाओ (devAo), देवाउ (devAu), देवाहि (devAhi), देवाहिन्तो (devAhinto)
+  pl: देवत्तो (devatto), देवाओ (devAo), देवाउ (devAu), देवाहि (devAhi), देवेहि (devehi), देवाहिन्तो (devAhinto), देवेहिन्तो (devehinto), देवासुन्तो (devAsunto), देवेसुन्तो (devesunto)
+Sixth Case
+  sg: देवस्स (devassa)
+  pl: देवाण (devANa), देवाणं (devANaM)
+Seventh Case
+  sg: देवे (deve), देवम्मि (devammi)
+  pl: देवेसु (devesu), देवेसुं (devesuM)
+```
+
+```console
+$ prakrit-noun --gender f --script hk mAlA
+mAlA (feminine)
+First Case
+  sg: mAlA
+  pl: mAlA, mAlAu, mAlAo
+Second Case
+  sg: mAlaM
+  pl: mAlA, mAlAu, mAlAo
+Third Case
+  sg: mAlAa, mAlAi, mAlAe
+  pl: mAlAhi, mAlAhiM, mAlAhi~
+Fourth Case
+  sg: mAlAa, mAlAi, mAlAe
+  pl: mAlANa, mAlANaM
+Fifth Case
+  sg: mAlatto, mAlAa, mAlAi, mAlAe, mAlAo, mAlAu, mAlAhinto
+  pl: mAlatto, mAlAo, mAlAu, mAlAhinto, mAlAsunto
+Sixth Case
+  sg: mAlAa, mAlAi, mAlAe
+  pl: mAlANa, mAlANaM
+Seventh Case
+  sg: mAlAa, mAlAi, mAlAe
+  pl: mAlAsu, mAlAsuM
+```
+
+### Batch input and JSON
+
+With no stems on the command line, stems are read from standard input, one per
+line:
+
+```sh
+prakrit-noun --gender n --json < stems.txt
+```
+
+`--json` prints an array with one object per stem. Each has `input`, `gender`
+and either `cases` (every case with `hk` and `devanagari` forms, each split
+into `sg` and `pl`) or `error`.
+
+### Rejected stems
+
+Stems containing sounds or conjuncts that Prakrit does not have are reported on
+standard error:
+
+```console
+$ prakrit-noun bhakta
+prakrit-noun: bhakta: The conjunct 'kt' is not allowed in Prakrit.
+```
+
+The exit status is 0 if every stem was declined, 1 if any was rejected and 2
+for usage or input/output errors.
+
+## Coverage
+
+| Gender    | Stem endings with a full table |
+|-----------|--------------------------------|
+| masculine | a, i, u                        |
+| neuter    | a, i, u                        |
+| feminine  | a, A, i, I, u, U               |
+
+For other endings the masculine and neuter tables are mostly empty; an empty
+cell is shown as `-`.
+
+## Library
+
+The grammar is also available as a Rust library:
+
+```rust
+use prakrit_noun::{decline, Gender};
+
+let table = decline("deva", Gender::Masculine)?;
+assert_eq!(table[0].singular, ["devo"]);
+```
+
+## Development
+
+```sh
+cargo test
+cargo clippy --all-targets
+```
+
+## Credits
+
+Transliteration between Devanagari and Harvard-Kyoto follows the conventions of
+[Aksharamukha](https://github.com/virtualvinodh/aksharamukha) by Vinodh Rajan.
+
+## Licence
+
+[MIT](LICENSE). You are free to use and modify this software, including
+commercially, provided the copyright and licence notice is kept in copies or
+substantial portions of it.
+
+To credit the author:
+
+> prakrit-noun by Vyom A. Shah, https://github.com/svyoma
